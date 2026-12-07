@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz – Szkolenie zawodowe (Test 5–7, Etyka i komunikacja, Test 11)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --ok-bg: #dcfce7;
+      --ok-border: #16a34a;
+      --bad-bg: #fee2e2;
+      --bad-border: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 8px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    select, button {
+      font: inherit;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    select {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #f9fafb;
+    }
+
+    main {
+      padding: 24px 8px 64px;
+    }
+
+    .question-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .q-meta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .q-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 14px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .option:hover {
+      background: #f9fafb;
+    }
+
+    .option input {
+      margin-top: 3px;
+    }
+
+    .option.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .option.incorrect {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+    }
+
+    .feedback {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .summary-box {
+      background: var(--card);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .summary-box.visible {
+      display: block;
+    }
+
+    .score {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 6px 0;
+    }
+
+    .note {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Quiz – Materiały szkoleniowe</h1>
+      <p class="subtitle">Zestaw pytań z nadesłanych arkuszy (52 pytania). Wybierz dział lub rozwiąż całość.</p>
+      <div class="controls">
+        <select id="sectionFilter" aria-label="Wybierz dział">
+          <option value="all">Wszystkie działy (52 pytania)</option>
+          <option value="Test 5–7">Test 5–7 (20 pytań)</option>
+          <option value="Etyka i komunikacja">Etyka zawodowa i komunikacja (20 pytań)</option>
+          <option value="Test 11">Test 11 (12 pytań)</option>
+        </select>
+        <button class="btn-secondary" id="shuffleBtn" type="button">Tasuj pytania</button>
+        <button class="btn-primary" id="checkBtn" type="button">Sprawdź odpowiedzi</button>
+        <button class="btn-secondary" id="resetBtn" type="button">Wyczyść wybór</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div id="summaryBox" class="summary-box">
+        <div>Twój wynik:</div>
+        <div id="scoreText" class="score"></div>
+        <div id="scoreDetail" class="subtitle"></div>
+        <p class="note">Uwaga: W sekcji „Test 5–7” oraz „Test 11” na zdjęciach nie było zaznaczonego klucza odpowiedzi – weryfikacja w tych działach opiera się na przepisach i treści pytań. W sekcji „Etyka i komunikacja” uwzględniono odpowiedzi zaznaczone na przesłanych stronach.</p>
+      </div>
+      <div id="quizContainer"></div>
+    </div>
+  </main>
+
+  <script>
+    const QUESTIONS = [
+      // TEST 5-7 (1-20)
+      {
+        id: "t57-1",
+        section: "Test 5–7",
+        num: 1,
+        question: "Prowadzący odprawę do służby sprawdza znajomość przez policjantów:",
+        options: {
+          A: "ceduły patrolowej.",
+          B: "zasad pełnienia służby patrolowej.",
+          C: "zasad łączenia części umundurowania służbowego.",
+          D: "umiejętności posługiwania się technikami obezwładniania."
+        },
+        answer: "B"
+      },
+      {
+        id: "t57-2",
+        section: "Test 5–7",
+        num: 2,
+        question: "Analiza stanu bezpieczeństwa i porządku na potrzeby dyslokacji służby patrolowej powinna opierać się na ocenie i monitorowaniu poszczególnych czynników mających wpływ na ten stan, a w szczególności:",
+        options: {
+          A: "ilości osób doprowadzanych w celu wytrzeźwienia.",
+          B: "ilości skierowanych wniosków o ukaranie na danym terenie.",
+          C: "bieżących i okresowych informacji na temat poziomu satysfakcji lokalnej społeczności.",
+          D: "bieżących i okresowych informacji na temat poziomu poczucia bezpieczeństwa, opartych na opiniach społeczności lokalnej."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-3",
+        section: "Test 5–7",
+        num: 3,
+        question: "Przy noszeniu przedmiotów umundurowania uwzględnia się okres zimowy trwający od:",
+        options: {
+          A: "1 listopada do dnia 31 marca.",
+          B: "1 listopada do dnia 30 kwietnia.",
+          C: "31 października do dnia 1 kwietnia.",
+          D: "31 października do dnia 30 kwietnia."
+        },
+        answer: "A"
+      },
+      {
+        id: "t57-4",
+        section: "Test 5–7",
+        num: 4,
+        question: "Policjantowi pełniącemu służbę w niekorzystnych warunkach atmosferycznych czas przerwy wliczany do czasu służby można przedłużyć o:",
+        options: {
+          A: "10 minut w służbie trwającej 8 godzin.",
+          B: "30 minut w służbie trwającej 8 godzin.",
+          C: "20 minut w służbie trwającej 12 godzin.",
+          D: "25 minut w służbie trwającej 12 godzin."
+        },
+        answer: "B"
+      },
+      {
+        id: "t57-5",
+        section: "Test 5–7",
+        num: 5,
+        question: "Rozwiń skrót SWD:",
+        options: {
+          A: "System Wsparcia Dyżurnych.",
+          B: "System Wsparcia Dowodzenia.",
+          C: "System Wspomagania Dyżurnych.",
+          D: "System Wspomagania Dowodzenia."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-6",
+        section: "Test 5–7",
+        num: 6,
+        question: "W systemie SWD wyróżniamy 3 rodzaje grafików:",
+        options: {
+          A: "planowany, rzeczywisty, zatwierdzony.",
+          B: "planowy, do zatwierdzenia, rzeczywisty.",
+          C: "zaplanowany, zatwierdzony, rzeczywisty.",
+          D: "rzeczywisty, do zatwierdzenia, zatwierdzony."
+        },
+        answer: "A"
+      },
+      {
+        id: "t57-7",
+        section: "Test 5–7",
+        num: 7,
+        question: "Za odprawianie patroli do służby oraz przygotowywanie grafików służb odpowiada:",
+        options: {
+          A: "dyżurny jednostki.",
+          B: "naczelnik wydziału.",
+          C: "kierownik komórki.",
+          D: "kierownik jednostki."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-8",
+        section: "Test 5–7",
+        num: 8,
+        question: "Plan eskorty policyjnej przebiegającej przez obszar więcej niż jednego województwa opracowuje się na polecenie:",
+        options: {
+          A: "komendanta miejskiego Policji właściwego terytorialnie dla miejsca jej zakończenia.",
+          B: "komendanta miejskiego Policji właściwego terytorialnie dla miejsca jej rozpoczęcia.",
+          C: "komendanta wojewódzkiego Policji właściwego terytorialnie dla miejsca jej rozpoczęcia.",
+          D: "komendanta wojewódzkiego Policji właściwego terytorialnie dla miejsca jej zakończenia."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-9",
+        section: "Test 5–7",
+        num: 9,
+        question: "Policjant zamykający kolumnę pojazdów zablokował ruch na drodze celem ułatwienia włączenia się kolumny do ruchu z parkingu (miejsca czasowego pobytu). Postępowanie policjanta było:",
+        options: {
+          A: "prawidłowe w przypadku konieczności ułatwienia wjazdu na trasę.",
+          B: "prawidłowe jedynie w przypadku kiedy pilotaż odbywa się w porze nocnej.",
+          C: "nieprawidłowe, gdyż należy to do zadań prowadzącego kolumnę pojazdów.",
+          D: "nieprawidłowe, gdyż powinien otrzymać na takie działanie zgodę filtrującego."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-10",
+        section: "Test 5–7",
+        num: 10,
+        question: "Celem nadzoru nad pełnieniem służby patrolowej jest:",
+        options: {
+          A: "identyfikacja i podejmowanie działań porządkowych.",
+          B: "identyfikacja trudności w realizacji zadań pościgowych w celu podejmowania działań naprawczych.",
+          C: "identyfikacja trudności w realizacji zadań służbowych w celu podejmowania działań zapobiegawczych.",
+          D: "identyfikacja trudności w realizacji działań porządkowych w celu podejmowania działań zapobiegawczych."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-11",
+        section: "Test 5–7",
+        num: 11,
+        question: "Czynności wykonywane w ramach nadzoru nad pełnieniem służby patrolowej NIE polegają na:",
+        options: {
+          A: "obserwowaniu wykonywania czynności przez policjantów.",
+          B: "kierowaniu pracą obsady stanowiska kierowania służby dyżurnej.",
+          C: "obecności nadzorującego przy pełnieniu służby przez policjantów.",
+          D: "bezpośrednim wskazaniu sposobu wykonania czynności przez policjantów."
+        },
+        answer: "B"
+      },
+      {
+        id: "t57-12",
+        section: "Test 5–7",
+        num: 12,
+        question: "Każda czynność wykonywana w ramach nadzoru nad służbą patrolową dokumentowana jest między innymi w:",
+        options: {
+          A: "notatce urzędowej.",
+          B: "Elektronicznej Książce Służby Dyżurnej.",
+          C: "Protokole z czynności kontrolnych nadzoru nad służbą patrolową.",
+          D: "notatniku służbowym policjantów, w stosunku do których podejmowane są czynności nadzorcze."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-13",
+        section: "Test 5–7",
+        num: 13,
+        question: "Z wnioskiem o przydział broni palnej indywidualnej dla policjantów pełniących służbę w komisariacie specjalistycznym Policji występuje:",
+        options: {
+          A: "komendant powiatowy Policji.",
+          B: "komendant wojewódzki Policji.",
+          C: "komendant komisariatu specjalistycznego Policji.",
+          D: "naczelnik prewencji komendy wojewódzkiej Policji."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-14",
+        section: "Test 5–7",
+        num: 14,
+        question: "Policjant przed wyjściem w rejon służbowy wprowadził do komory nabojowej broni palnej indywidualnej nabój twierdząc, że pełni służbę w rejonie szczególnie zagrożonym. Postępowanie policjanta było:",
+        options: {
+          A: "prawidłowe, ponieważ uzasadnione to było specyfiką pełnienia służby.",
+          B: "nieprawidłowe, ponieważ posiadał na wyposażeniu indywidualnym broń kurkową.",
+          C: "nieprawidłowe, ponieważ nie zaszły szczególne okoliczności uzasadniające takie postępowanie.",
+          D: "prawidłowe pod warunkiem, że uzyskałaby zgodę od osoby przeprowadzającej odprawę do służby."
+        },
+        answer: "C"
+      },
+      {
+        id: "t57-15",
+        section: "Test 5–7",
+        num: 15,
+        question: "W celu zapobieżenia ucieczce osoby ujętej, doprowadzanej, konwojowanej lub osoby pozbawionej wolności, policjant może użyć prewencyjnie środków przymusu bezpośredniego w postaci siły fizycznej stosując techniki:",
+        options: {
+          A: "ataku.",
+          B: "obrony.",
+          C: "transportowe.",
+          D: "obezwładniania."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-16",
+        section: "Test 5–7",
+        num: 16,
+        question: "Środka przymusu bezpośredniego w postaci przedmiotu przeznaczonego do obezwładniania osób za pomocą energii elektrycznej policjant może użyć w przypadku:",
+        options: {
+          A: "przeciwdziałania naruszeniu porządku lub bezpieczeństwa publicznego.",
+          B: "ochrony porządku lub bezpieczeństwa na obszarach lub w obiektach chronionych przez policjanta.",
+          C: "wyegzekwowania wymaganego prawem zachowania zgodnie z wydanym przez policjanta poleceniem.",
+          D: "przeciwdziałania czynnościom zmierzającym bezpośrednio do zamachu na życie, zdrowie lub wolność policjanta lub innej osoby."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-17",
+        section: "Test 5–7",
+        num: 17,
+        question: "Przełożony dyscyplinarny może nie wszczynać postępowania dyscyplinarnego, a wszczęte umorzyć:",
+        options: {
+          A: "zawsze niezależnie od popełnionego przewinienia dyscyplinarnego.",
+          B: "wyłącznie w przypadku ukarania grzywną za czyn wyczerpujący znamiona wykroczenia.",
+          C: "tylko gdy czyn wyczerpuje znamiona wykroczenia w przypadku mniejszej wagi i ukarania grzywną.",
+          D: "w przypadku mniejszej wagi lub ukarania grzywną gdy czyn wyczerpuje znamiona wykroczenia."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-18",
+        section: "Test 5–7",
+        num: 18,
+        question: "Na złagodzenie wymiaru kary, zgodnie z ustawą o Policji, ma wpływ m.in.:",
+        options: {
+          A: "działanie policjanta pod wpływem pobudek zasługujących na uwzględnienie.",
+          B: "nieumyślność popełnienia przewinienia dyscyplinarnego.",
+          C: "brak następstw przewinienia dyscyplinarnego dla służby.",
+          D: "nienaganny dotychczasowy przebieg służby."
+        },
+        answer: "A"
+      },
+      {
+        id: "t57-19",
+        section: "Test 5–7",
+        num: 19,
+        question: "Policjant w trakcie służby znajdował się w stanie po użyciu alkoholu. W związku z powyższym poniesie on odpowiedzialność:",
+        options: {
+          A: "jedynie karną.",
+          B: "jedynie dyscyplinarną.",
+          C: "dyscyplinarną lub karną.",
+          D: "dyscyplinarną niezależnie od karnej."
+        },
+        answer: "D"
+      },
+      {
+        id: "t57-20",
+        section: "Test 5–7",
+        num: 20,
+        question: "Po przeprowadzeniu rozmowy dyscyplinującej policjantowi:",
+        options: {
+          A: "przysługuje sprzeciw.",
+          B: "nie przysługuje droga odwoławcza.",
+          C: "przysługuje żądanie wszczęcia postępowania dyscyplinarnego.",
+          D: "przysługuje złożenie zażalenia na sporządzoną notatkę z rozmowy dyscyplinującej."
+        },
+        answer: "B"
+      },
+
+      // ETYKA I KOMUNIKACJA (1-20)
+      {
+        id: "ek-1",
+        section: "Etyka i komunikacja",
+        num: 1,
+        question: "Zasady etyki zawodowej policjantów wynikają z:",
+        options: {
+          A: "działań antydyskryminacyjnych w jednostkach Policji,",
+          B: "uniwersalnego systemu ochrony praw człowieka,",
+          C: "działania Helsińskiej Fundacji Praw Człowieka,",
+          D: "ogólnych wartości i norm moralnych uwzględniających specyfikę zawodu policjanta."
+        },
+        answer: "D"
+      },
+      {
+        id: "ek-2",
+        section: "Etyka i komunikacja",
+        num: 2,
+        question: "Policjant nie może wykorzystać swojego zawodu do celów prywatnych, a w szczególności nie może:",
+        options: {
+          A: "posługiwać się danymi osobiście znanych mu osób uzyskanymi w toku wykonywanych czynności służbowych,",
+          B: "podejmując interwencję kierować się tolerancją wobec znanych osób,",
+          C: "wykorzystywać informacji uzyskanych w związku z wykonywaniem obowiązków służbowych ani uzyskiwać informacji do tych celów przy użyciu służbowych metod,",
+          D: "wykorzystywać informacji do tych celów wyłącznie w celu osiągnięcia korzyści majątkowej lub osobistej."
+        },
+        answer: "C"
+      },
+      {
+        id: "ek-3",
+        section: "Etyka i komunikacja",
+        num: 3,
+        question: "Policjant jako funkcjonariusz publiczny, powinien:",
+        options: {
+          A: "dbać o społeczny wizerunek Policji, przyjmować jedynie drobne upominki,",
+          B: "wystrzegać się korupcji w każdej postaci oraz zwalczać jej przejawy,",
+          C: "lekceważyć zachowania innych policjantów przyjmujących korzyści finansowe,",
+          D: "zachowywać dyskrecję związaną z korupcją innych policjantów."
+        },
+        answer: "B"
+      },
+      {
+        id: "ek-4",
+        section: "Etyka i komunikacja",
+        num: 4,
+        question: "Zgodnie z zasadami etyki zawodowej, policjant powinien:",
+        options: {
+          A: "rzetelnie wykonywać polecenia przełożonego i odnosić się do niego z szacunkiem,",
+          B: "w miarę możliwości wykonywać polecenia przełożonego, nie dbając o poszanowanie jego godności,",
+          C: "wykonywać zadania i polecenia przełożonego według własnego uznania i zaistniałej sytuacji,",
+          D: "lekceważyć i nie akceptować poleceń przełożonego."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-5",
+        section: "Etyka i komunikacja",
+        num: 5,
+        question: "W stosunku do ofiar przestępstw lub innego zdarzenia, policjant powinien:",
+        options: {
+          A: "ze szczególną rozwagą zastosować środki przymusu bezpośredniego,",
+          B: "uwzględnić potrzebę tych osób, z wyjątkiem obywateli innych narodowości,",
+          C: "jak najszybciej poinformować środki masowego przekazu oraz rodzinę,",
+          D: "zachować takt, udzielić im możliwie wszechstronnej pomocy i także dbać o zachowanie dyskrecji."
+        },
+        answer: "D"
+      },
+      {
+        id: "ek-6",
+        section: "Etyka i komunikacja",
+        num: 6,
+        question: "Zgodnie z zasadami etyki zawodowej, przełożony w stosunku do podwładnego powinien:",
+        options: {
+          A: "dawać przykład nienagannego zachowania, w szczególności nie powinien nadużywać stanowiska, funkcji, stopnia policyjnego w celu poniżenia podległego policjanta,",
+          B: "starać się przejąć bezwzględną kontrolę nad życiem podwładnego,",
+          C: "reagować na stwierdzone nieprawidłowości w sposób krytyczny pod rygorem odpowiedzialności dyscyplinarnej,",
+          D: "koncentrować się na formalnym rozliczeniu wykonywanych zadań."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-7",
+        section: "Etyka i komunikacja",
+        num: 7,
+        question: "Przestrzeganie zasad etyki zawodowej jest:",
+        options: {
+          A: "zachowaniem fakultatywnym policjanta,",
+          B: "zależne od okoliczności i sytuacji, w której znajduje się policjant,",
+          C: "obowiązkiem policjanta,",
+          D: "wyłącznie obowiązkiem moralnym policjanta."
+        },
+        answer: "C"
+      },
+      {
+        id: "ek-8",
+        section: "Etyka i komunikacja",
+        num: 8,
+        question: "Za nieprzestrzeganie zasad etyki zawodowej policjant odpowiada:",
+        options: {
+          A: "materialnie,",
+          B: "społecznie,",
+          C: "funkcyjnie,",
+          D: "dyscyplinarnie."
+        },
+        answer: "D"
+      },
+      {
+        id: "ek-9",
+        section: "Etyka i komunikacja",
+        num: 9,
+        question: "Policjant we wszystkich swoich działaniach ma obowiązek:",
+        options: {
+          A: "akceptowania poniżającego traktowania albo karania tylko wobec osób agresywnych,",
+          B: "przestrzegania zasad poprawnego zachowania tylko wobec osób pokrzywdzonych,",
+          C: "poszanowania godności ludzkiej oraz przestrzegania i ochrony praw człowieka,",
+          D: "przyjęcia wyjaśnień od podejrzanego, stosując podstęp dla celów wykrywczych."
+        },
+        answer: "C"
+      },
+      {
+        id: "ek-10",
+        section: "Etyka i komunikacja",
+        num: 10,
+        question: "Korzyścią osobistą w przypadku przestępstwa korupcyjnego może być:",
+        options: {
+          A: "sponsorowanie tankowania auta, ujawnienie okoliczności obciążających,",
+          B: "wyuczenie zawodu, uzyskanie niezależnego odszkodowania,",
+          C: "przekazanie do „testowania” telefonu lub auta,",
+          D: "poparcie w uzyskaniu pracy, wyjednanie awansu."
+        },
+        answer: "D"
+      },
+      {
+        id: "ek-11",
+        section: "Etyka i komunikacja",
+        num: 11,
+        question: "Korzyścią majątkową w przypadku przestępstwa korupcyjnego może być:",
+        options: {
+          A: "przyjęcie na uczelnię, nieujawnienie okoliczności obciążających,",
+          B: "pokrycie długu, sponsorowanie tankowania auta,",
+          C: "roszczenie do udziału w zyskach,",
+          D: "poparcie w uzyskaniu pracy, wyjednanie odznaczenia lub awansu."
+        },
+        answer: "B"
+      },
+      {
+        id: "ek-12",
+        section: "Etyka i komunikacja",
+        num: 12,
+        question: "„Policjant jako funkcjonariusz publiczny powinien wystrzegać się korupcji w każdej postaci oraz zwalczać wszelkie jej przejawy”. Zapis ten wynika z:",
+        options: {
+          A: "roty ślubowania policjanta składanego przed podjęciem służby,",
+          B: "przepisów Ustawy z dnia 6 kwietnia 1990 r. o Policji,",
+          C: "Zarządzenia nr 805 Komendanta Głównego Policji z dnia 31 grudnia 2003 r. w sprawie „Zasad etyki zawodowej policjanta”,",
+          D: "programu zwalczania korupcji wśród funkcjonariuszy publicznych, przyjętego na posiedzeniu Rady Ministrów Rzeczypospolitej Polskiej w dniu 31 grudnia 2003 r."
+        },
+        answer: "C"
+      },
+      {
+        id: "ek-13",
+        section: "Etyka i komunikacja",
+        num: 13,
+        question: "Policjant nie powinien akceptować, tolerować ani lekceważyć zachowań innych policjantów naruszających:",
+        options: {
+          A: "wyłącznie z zasad etyki zawodowej,",
+          B: "prawo lub zasady etyki zawodowej,",
+          C: "solidarność zawodową,",
+          D: "prawidłowość wykonywania poleceń przełożonego."
+        },
+        answer: "B"
+      },
+      {
+        id: "ek-14",
+        section: "Etyka i komunikacja",
+        num: 14,
+        question: "Zgodnie z artykułem 3 Konwencji o Ochronie Praw i Podstawowych Wolności:",
+        options: {
+          A: "nikt nie może być poddany torturom ani nieludzkiemu lub poniżającemu traktowaniu albo karaniu,",
+          B: "nikt nie może być poddany torturom ani nieludzkiemu lub poniżającemu traktowaniu albo karaniu za wyjątkiem wprowadzenia na teren kraju stanu wyjątkowego,",
+          C: "nikt nie może być poddany torturom ani nieludzkiemu lub poniżającemu traktowaniu albo za wyjątkiem wprowadzenia na terenie kraju stanu wojennego,",
+          D: "nikt nie może być poddany torturom ani nieludzkiemu lub poniżającemu traktowaniu albo karaniu, za wyjątkiem zastosowania stanu wyższej konieczności."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-15",
+        section: "Etyka i komunikacja",
+        num: 15,
+        question: "Zgodnie z artykułem 14 Konwencji o Ochronie Praw i Podstawowych Wolności, korzystanie z praw i wolności wymienionych w Konwencji powinno być zapewnione bez dyskryminacji wynikającej z takich powodów jak:",
+        options: {
+          A: "płeć, rasa, kolor skóry, język, religia, przekonania polityczne i inne, pochodzenie narodowe lub społeczne, przynależność do mniejszości narodowej, majątek, urodzenia bądź z jakichkolwiek innych przyczyn,",
+          B: "płeć, rasa, kolor skóry, język, religia, światopogląd, pochodzenia narodowe, przynależność do mniejszości narodowej oraz orientacja seksualna,",
+          C: "rasa, kolor skóry, język, przekonania polityczny, pochodzenie narodowe, wolność sumienia, przynależność do mniejszości narodowej lub bezwyznaniowość,",
+          D: "płeć, kraj pochodzenia, rasa, kolor skóry, przekonania polityczne, wolność wyznania i sumienia, pochodzenie społeczne, przynależność do mniejszości narodowej, urodzenie."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-16",
+        section: "Etyka i komunikacja",
+        num: 16,
+        question: "W ujęciu komunikacji interpersonalnej, niewerbalny oznacza:",
+        options: {
+          A: "niewyrażony słowami,",
+          B: "powiedziany cicho,",
+          C: "niewyrażony gestami mimicznymi,",
+          D: "napisany na kartce papieru."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-17",
+        section: "Etyka i komunikacja",
+        num: 17,
+        question: "Planowanie lub spontaniczne spotkanie policjantów zajmujących stanowiska kierownicze lub eksperckie albo pełniących funkcje nadzorcze w celu przedyskutowania lub dokonania analizy określonych problemów, zagadnień (spraw) i wskazania konkretnych rozwiązań, opracowania planów, działania lub ustalenia zadań określających kierunki dalszego postępowania to:",
+        options: {
+          A: "narada służbowa,",
+          B: "pogadanka służbowa,",
+          C: "zebranie,",
+          D: "spotkanie nadzorcze."
+        },
+        answer: "A"
+      },
+      {
+        id: "ek-18",
+        section: "Etyka i komunikacja",
+        num: 18,
+        question: "Komunikacja interpersonalna jest:",
+        options: {
+          A: "dialogiem,",
+          B: "słownym przekazem informacji,",
+          C: "pozasłownym przekazem informacji,",
+          D: "słownym i pozasłownym przekazem informacji."
+        },
+        answer: "D"
+      },
+      {
+        id: "ek-19",
+        section: "Etyka i komunikacja",
+        num: 19,
+        question: "Do zadań komunikacji wewnętrznej w Policji NIE należy:",
+        options: {
+          A: "osiągnięcie wzrostu efektywności działań całej jednostki poprzez system kształcenia i doskonalenia policjantów,",
+          B: "osiągnięcie pozytywnej relacji między przełożonym a policjantem, opartej na jednostronnym przepływie rzetelnych informacji,",
+          C: "osiągnięcie pełnej identyfikacji policjanta z jednostką, wzbudzenie jego zaufania do decyzji i polityki kierownictwa i perspektywy pracy przez stworzenie przyjaznego otoczenia,",
+          D: "wzmocnienia odpowiedzialności wszystkich policjantów za powodzenie organizacji jako całości oraz wiary w sukces wspólnie realizowanego przedsięwzięcia."
+        },
+        answer: "B"
+      },
+      {
+        id: "ek-20",
+        section: "Etyka i komunikacja",
+        num: 20,
+        question: "Barierą komunikacyjną nie jest:",
+        options: {
+          A: "przygotowanie odpowiedzi w myślach,",
+          B: "osądzanie,",
+          C: "udzielanie rad,",
+          D: "utrzymanie kontaktu wzrokowego."
+        },
+        answer: "D"
+      },
+
+      // TEST 11 (1-12)
+      {
+        id: "t11-1",
+        section: "Test 11",
+        num: 1,
+        question: "Organem odpowiedzialnym za zapobieganie zdarzeniom o charakterze terrorystycznym jest:",
+        options: {
+          A: "Komendant Główny Policji.",
+          B: "Komendant Wojewódzki Policji.",
+          C: "Komendant Główny Straży Granicznej.",
+          D: "Szef Agencji Bezpieczeństwa Wewnętrznego."
+        },
+        answer: "D"
+      },
+      {
+        id: "t11-2",
+        section: "Test 11",
+        num: 2,
+        question: "W przypadku wystąpienia zdarzenia o charakterze terrorystycznym dotyczącego systemów teleinformatycznych organów administracji publicznej można wprowadzić jeden z:",
+        options: {
+          A: "trzech stopni alarmowych CRP.",
+          B: "pięciu stopni alarmowych CRP.",
+          C: "dwóch stopni alarmowych CRP.",
+          D: "czterech stopni alarmowych CRP."
+        },
+        answer: "D"
+      },
+      {
+        id: "t11-3",
+        section: "Test 11",
+        num: 3,
+        question: "Stopnie alarmowe lub stopnie alarmowe CRP wprowadza, zmienia i odwołuje Prezes Rady Ministrów w drodze:",
+        options: {
+          A: "decyzji.",
+          B: "uchwały.",
+          C: "zarządzenia.",
+          D: "rozporządzenia."
+        },
+        answer: "C"
+      },
+      {
+        id: "t11-4",
+        section: "Test 11",
+        num: 4,
+        question: "Zadania dla każdego stopnia alarmowego i stopnia alarmowego CRP określające przedsięwzięcia do wykonania w Policji, w tym wykazy zadań do wykonania realizuje się w ramach:",
+        options: {
+          A: "faz.",
+          B: "modułów.",
+          C: "sekwencji.",
+          D: "algorytmów."
+        },
+        answer: "B"
+      },
+      {
+        id: "t11-5",
+        section: "Test 11",
+        num: 5,
+        question: "Uzyskanie informacji wskazujących na zaawansowaną fazę przygotowań do zdarzenia o charakterze terrorystycznym na terytorium Rzeczypospolitej Polskiej jest podstawą do wprowadzenia stopnia alarmowania:",
+        options: {
+          A: "delta.",
+          B: "charlie.",
+          C: "delta CRP.",
+          D: "charlie CRP."
+        },
+        answer: "B"
+      },
+      {
+        id: "t11-6",
+        section: "Test 11",
+        num: 6,
+        question: "Podczas pełnienia służby policjant ujawnił urządzenie wybuchowe w budynku mieszkalnym. Do podstawowych czynności policjanta w takiej sytuacji należy:",
+        options: {
+          A: "ewakuacja mieszkańców.",
+          B: "wyznaczenie osób kierujących działaniami.",
+          C: "zabezpieczenie i izolacja miejsca zagrożonego.",
+          D: "przekazanie informacji kierownikowi jednostki."
+        },
+        answer: "C"
+      },
+      {
+        id: "t11-7",
+        section: "Test 11",
+        num: 7,
+        question: "Wprowadzając drugi stopień alarmowy Komendant Główny Policji dla funkcjonariuszy bezpośrednio realizujących zadania związane z zabezpieczeniem obiektów, które mogą stać się celem zdarzenia o charakterze terrorystycznym wprowadza obowiązek:",
+        options: {
+          A: "kontroli stanu technicznego tych obiektów.",
+          B: "noszenia broni długiej i kamizelek kuloodpornych.",
+          C: "całodobowego nadzoru nad miejscami, które tego wymagają.",
+          D: "przeprowadzać kontrolę pojazdów wjeżdżających i wyjeżdżających oraz osób wychodzących z terenu obiektu."
+        },
+        answer: "B"
+      },
+      {
+        id: "t11-8",
+        section: "Test 11",
+        num: 8,
+        question: "Minister spraw wewnętrznych na wniosek Komendanta Głównego Policji zarządził zakaz przeprowadzenia koncertu na Stadionie Narodowym, który jest objęty trzecim stopniem alarmowym wprowadzonym na terenie miasta Warszawy z uwagi na możliwość wystąpienia aktu terrorystycznego. Minister postąpił:",
+        options: {
+          A: "właściwie, jeżeli jest to konieczne dla ochrony życia i zdrowia ludzi lub bezpieczeństwa publicznego.",
+          B: "niewłaściwie, ponieważ ustawa nie daje mu uprawnień do wydawania zarządzeń w takich sytuacjach.",
+          C: "właściwie, jeżeli jest to konieczne dla ochrony mienia znacznej wartości i bezpieczeństwa publicznego.",
+          D: "niewłaściwie, ponieważ osobą upoważnioną do wydawania decyzji w tej sprawie jest Komendant Główny Policji."
+        },
+        answer: "A"
+      },
+      {
+        id: "t11-9",
+        section: "Test 11",
+        num: 9,
+        question: "Do zadań policjanta, który jako pierwszy przybędzie na miejsce zdarzenia o charakterze terrorystycznym należy:",
+        options: {
+          A: "rozpoczęcie udzielania pierwszej pomocy osobom poszkodowanym.",
+          B: "w przypadku ustalenia lokalizacji urządzenia wybuchowego jego neutralizację.",
+          C: "ocena zastanej sytuacji i przekazanie informacji do dyżurnego jednostki Policji.",
+          D: "przekazanie dowodzenia działaniami dowódcy jednostki ratowniczo – gaśniczej."
+        },
+        answer: "C"
+      },
+      {
+        id: "t11-10",
+        section: "Test 11",
+        num: 10,
+        question: "Aktywny strzelec to osoba, która:",
+        options: {
+          A: "mogła zażywać narkotyki i zachowuje się przez to bardzo aktywnie.",
+          B: "jest funkcjonariuszem i chce ocalić jak największą liczbę osób cywilnych.",
+          C: "jest uczestnikiem doskonalenia lokalnego polegającemu na dynamicznym strzelaniu.",
+          D: "w jednym czasie i w jednym miejscu działa z zamiarem zabicia jak największej ilości osób."
+        },
+        answer: "D"
+      },
+      {
+        id: "t11-11",
+        section: "Test 11",
+        num: 11,
+        question: "W przypadku wystąpienia sytuacji uzasadniającej wprowadzenie wyższych stanów gotowości do działań, kierownik jednostki organizacyjnej Policji może wprowadzić następujące gotowości do działań:",
+        options: {
+          A: "pełną lub stałą.",
+          B: "zwyczajną lub pełną.",
+          C: "stałą lub podwyższoną.",
+          D: "podwyższoną lub pełną."
+        },
+        answer: "D"
+      },
+      {
+        id: "t11-12",
+        section: "Test 11",
+        num: 12,
+        question: "Organem odpowiedzialnym za zapobieganie zdarzeniom o charakterze terrorystycznym jest:",
+        options: {
+          A: "Prokurator Generalny.",
+          B: "Komendant Główny Policji.",
+          C: "Szef Agencji Bezpieczeństwa Wewnętrznego.",
+          D: "dowódca pododdziału kontrterrorystycznego Policji."
+        },
+        answer: "C"
+      }
+    ];
+
+    let currentList = [...QUESTIONS];
+
+    const quizContainer = document.getElementById("quizContainer");
+    const sectionFilter = document.getElementById("sectionFilter");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const summaryBox = document.getElementById("summaryBox");
+    const scoreText = document.getElementById("scoreText");
+    const scoreDetail = document.getElementById("scoreDetail");
+
+    function getFilteredQuestions() {
+      const val = sectionFilter.value;
+      if (val === "all") return [...QUESTIONS];
+      return QUESTIONS.filter(q => q.section === val);
+    }
+
+    function renderQuiz() {
+      summaryBox.classList.remove("visible");
+      quizContainer.innerHTML = "";
+
+      currentList.forEach((q, index) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.dataset.id = q.id;
+
+        const meta = document.createElement("div");
+        meta.className = "q-meta";
+        meta.textContent = `${q.section} • Pytanie ${index + 1} z ${currentList.length} (nr na arkuszu: ${q.num})`;
+
+        const qText = document.createElement("p");
+        qText.className = "q-text";
+        qText.textContent = q.question;
+
+        const optionsDiv = document.createElement("div");
+        optionsDiv.className = "options";
+
+        Object.entries(q.options).forEach(([key, labelText]) => {
+          const label = document.createElement("label");
+          label.className = "option";
+          label.dataset.key = key;
+
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = q.id;
+          input.value = key;
+
+          const span = document.createElement("span");
+          span.textContent = `${key}. ${labelText}`;
+
+          label.appendChild(input);
+          label.appendChild(span);
+          optionsDiv.appendChild(label);
+        });
+
+        const feedback = document.createElement("div");
+        feedback.className = "feedback";
+
+        card.appendChild(meta);
+        card.appendChild(qText);
+        card.appendChild(optionsDiv);
+        card.appendChild(feedback);
+        quizContainer.appendChild(card);
+      });
+    }
+
+    function checkAnswers() {
+      let correctCount = 0;
+      let answeredCount = 0;
+
+      currentList.forEach(q => {
+        const card = quizContainer.querySelector(`.question-card[data-id="${q.id}"]`);
+        const selected = card.querySelector(`input[name="${q.id}"]:checked`);
+        const feedback = card.querySelector(".feedback");
+        const optionLabels = card.querySelectorAll(".option");
+
+        optionLabels.forEach(opt => {
+          opt.classList.remove("correct", "incorrect");
+          if (opt.dataset.key === q.answer) {
+            opt.classList.add("correct");
+          }
+        });
+
+        if (selected) {
+          answeredCount++;
+          if (selected.value === q.answer) {
+            correctCount++;
+            feedback.textContent = `Poprawnie (${q.answer}).`;
+            feedback.style.color = "#15803d";
+          } else {
+            const chosenLabel = card.querySelector(`.option[data-key="${selected.value}"]`);
+            if (chosenLabel) chosenLabel.classList.add("incorrect");
+            feedback.textContent = `Niepoprawnie. Wybrano ${selected.value}, prawidłowa odpowiedź: ${q.answer}.`;
+            feedback.style.color = "#b91c1c";
+          }
+        } else {
+          feedback.textContent = `Brak odpowiedzi. Prawidłowa odpowiedź: ${q.answer}.`;
+          feedback.style.color = "#4b5563";
+        }
+      });
+
+      const total = currentList.length;
+      const pct = total ? Math.round((correctCount / total) * 100) : 0;
+      scoreText.textContent = `${correctCount} / ${total} (${pct}%)`;
+      scoreDetail.textContent = `Udzielono odpowiedzi na ${answeredCount} z ${total} pytań.`;
+      summaryBox.classList.add("visible");
+      summaryBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    sectionFilter.addEventListener("change", () => {
+      currentList = getFilteredQuestions();
+      renderQuiz();
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      currentList = getFilteredQuestions();
+      for (let i = currentList.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentList[i], currentList[j]] = [currentList[j], currentList[i]];
+      }
+      renderQuiz();
+    });
+
+    checkBtn.addEventListener("click", checkAnswers);
+    resetBtn.addEventListener("click", renderQuiz);
+
+    renderQuiz();
+  </script>
+</body>
+</html>
